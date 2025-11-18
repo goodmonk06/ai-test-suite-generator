@@ -38,6 +38,17 @@ export class ProjectService {
     });
   }
 
+  async updateProject(id: string, data: {
+    name?: string;
+    repoUrl?: string;
+    language?: string;
+  }) {
+    return prisma.project.update({
+      where: { id },
+      data,
+    });
+  }
+
   async deleteProject(id: string) {
     return prisma.project.delete({
       where: { id },

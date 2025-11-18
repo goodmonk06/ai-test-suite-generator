@@ -1,290 +1,303 @@
 # 🤖 AI Test Suite Generator
 
-An intelligent tool that analyzes your codebase and automatically generates comprehensive test suites using OpenAI's GPT models. Supports unit tests, integration tests, and contract tests for HTTP APIs.
+> An intelligent tool that analyzes your codebase and automatically generates comprehensive test suites using OpenAI's GPT models.
 
-## 🌟 Features
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)](https://www.typescriptlang.org/)
+[![Node.js](https://img.shields.io/badge/Node.js-20-green)](https://nodejs.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-- **Automated Code Analysis**: Uses TypeScript compiler API (ts-morph) to extract functions, classes, and methods
-- **AI-Powered Test Generation**: Leverages OpenAI GPT-4 to generate comprehensive test cases
-- **Multiple Test Types**: Supports unit, integration, and contract tests
-- **Database Persistence**: Stores projects, snapshots, and generation jobs in PostgreSQL
-- **CLI Interface**: Easy-to-use command-line tool
-- **Web UI**: Simple web interface for managing projects and monitoring jobs
-- **REST API**: Fastify-based backend for programmatic access
+## Overview
 
-## 🏗️ Architecture
+AI Test Suite Generator is a production-ready tool that combines static code analysis with AI-powered test generation to automatically create unit tests, integration tests, and contract tests for your TypeScript/JavaScript projects. It uses ts-morph for code analysis and OpenAI's GPT models to generate comprehensive, meaningful test cases.
+
+### Key Features
+
+- **🔍 Smart Code Analysis**: Extracts functions, classes, methods, and their signatures using the TypeScript Compiler API
+- **🤖 AI-Powered Generation**: Creates comprehensive test cases using GPT-4o-mini
+- **📊 Multiple Test Types**: Supports unit, integration, and contract tests
+- **💾 Database Persistence**: Tracks projects, snapshots, and generation jobs
+- **🖥️ Dual Interface**: CLI for automation and Web UI for visual management
+- **🔄 REST API**: Programmatic access for CI/CD integration
+- **🐳 Docker Ready**: Full containerization with Docker Compose
+
+## Tech Stack
+
+### Backend
+- **Fastify** - Fast web framework with TypeScript support
+- **Prisma** - Type-safe ORM for PostgreSQL
+- **ts-morph** - TypeScript Compiler API wrapper for code analysis
+- **Zod** - Runtime type validation
+
+### AI & Testing
+- **OpenAI GPT-4o-mini** - Test case generation
+- **Vitest** - Fast unit testing framework
+
+### Infrastructure
+- **PostgreSQL** - Relational database
+- **Docker & Docker Compose** - Containerization
+- **TypeScript** - End-to-end type safety
+
+## Domain Model
 
 ```
-┌─────────────┐
-│   Web UI    │
-│  (React)    │
-└─────┬───────┘
-      │
-┌─────▼───────┐     ┌──────────────┐
-│  Fastify    │────▶│  PostgreSQL  │
-│   Server    │     │  (Prisma)    │
-└─────┬───────┘     └──────────────┘
-      │
-┌─────▼───────┐     ┌──────────────┐
-│     CLI     │────▶│   OpenAI     │
-│ (Commander) │     │   GPT-4      │
-└─────────────┘     └──────────────┘
-      │
-┌─────▼───────┐
-│  Analyzer   │
-│  (ts-morph) │
-└─────────────┘
+Project (1) ──→ (N) SourceSnapshot
+   │                     │
+   │                     │
+   └──→ (N) TestGenerationJob ──→ (1) SourceSnapshot
 ```
 
-## 📋 Prerequisites
+### Core Entities
 
-- Node.js 18+
-- PostgreSQL database
-- OpenAI API key
+**Project**
+- Represents a repository to analyze
+- Contains: name, repoUrl, language
+- Has many: snapshots, jobs
 
-## 🚀 Quick Start
+**SourceSnapshot**
+- Captures code analysis at a point in time
+- Contains: refName (branch), metaJson (analysis results)
+- Belongs to: Project
+- Has many: jobs
 
-### 1. Install Dependencies
+**TestGenerationJob**
+- Represents a test generation task
+- Contains: type (unit/integration/contract), status, resultPath
+- Belongs to: Project and SourceSnapshot
+
+## Getting Started
+
+### Requirements
+
+- Node.js 20 or higher
+- Docker and Docker Compose
+- OpenAI API key ([Get one here](https://platform.openai.com/api-keys))
+
+### Quick Setup (Docker)
+
+1. **Clone and configure**
+   ```bash
+   git clone <repository-url>
+   cd ai-test-suite-generator
+   cp .env.example .env
+   ```
+
+2. **Add your OpenAI API key to `.env`**
+   ```env
+   OPENAI_API_KEY=sk-your-actual-key-here
+   ```
+
+3. **Start everything with Docker Compose**
+   ```bash
+   docker compose up -d
+   ```
+
+4. **Run migrations and seed**
+   ```bash
+   docker compose exec app npx prisma migrate deploy
+   docker compose exec app npm run db:seed
+   ```
+
+5. **Access the application**
+   - API: http://localhost:3001
+   - Health: http://localhost:3001/health
+
+### Local Development Setup
+
+1. **Install dependencies**
+   ```bash
+   npm install
+   ```
+
+2. **Start PostgreSQL**
+   ```bash
+   docker compose up -d postgres
+   ```
+
+3. **Configure environment**
+   ```bash
+   cp .env.example .env
+   # Edit .env and add your OPENAI_API_KEY
+   ```
+
+4. **Set up database**
+   ```bash
+   npm run db:generate    # Generate Prisma client
+   npm run db:migrate     # Run migrations
+   npm run db:seed        # Seed demo data
+   ```
+
+5. **Build and run**
+   ```bash
+   npm run build          # Build TypeScript
+   npm run dev            # Start dev server
+   ```
+
+6. **Run tests**
+   ```bash
+   npm test               # Run all tests
+   npm run test:watch     # Watch mode
+   npm run test:coverage  # With coverage
+   ```
+
+### Available Scripts
 
 ```bash
-npm install
+# Development
+npm run dev              # Start dev server with hot reload
+npm run build            # Build for production
+npm start                # Start production server
+
+# Testing
+npm test                 # Run tests once
+npm run test:watch       # Run tests in watch mode
+npm run test:ui          # Open Vitest UI
+npm run test:coverage    # Run with coverage report
+
+# Code Quality
+npm run lint             # Check code formatting
+npm run lint:fix         # Fix code formatting
+
+# Database
+npm run db:generate      # Generate Prisma client
+npm run db:migrate       # Run migrations
+npm run db:push          # Push schema changes
+npm run db:seed          # Seed demo data
+npm run db:studio        # Open Prisma Studio
+
+# CLI
+npm run cli -- <command> # Run CLI commands
 ```
 
-### 2. Set Up Database
+## Example Flow: End-to-End Test Generation
 
-Start PostgreSQL using Docker:
-
-```bash
-docker-compose up -d
-```
-
-Create `.env` file:
-
-```bash
-cp .env.example .env
-```
-
-Edit `.env` and add your OpenAI API key:
-
-```env
-DATABASE_URL="postgresql://postgres:postgres@localhost:5432/testsuite?schema=public"
-OPENAI_API_KEY="your-openai-api-key-here"
-PORT=3001
-```
-
-### 3. Run Migrations
-
-```bash
-npm run db:generate
-npm run db:migrate
-```
-
-### 4. Build the Project
-
-```bash
-npm run build
-```
-
-## 💻 Usage
-
-### CLI Commands
-
-#### Initialize a Project
-
-```bash
-npm run cli init -- -n "My Library" -r "https://github.com/user/repo" -l typescript
-```
-
-Options:
-- `-n, --name <name>`: Project name (required)
-- `-r, --repo <url>`: Repository URL (required)
-- `-l, --language <lang>`: Programming language (default: typescript)
-
-#### List Projects
-
-```bash
-npm run cli list
-```
-
-#### Analyze a Project
-
-```bash
-npm run cli analyze <project-id> --branch main
-```
-
-This command:
-1. Clones the repository (or pulls if already cloned)
-2. Analyzes the codebase using ts-morph
-3. Extracts all exported functions and classes
-4. Creates a snapshot in the database
-
-#### Generate Tests
-
-```bash
-npm run cli generate <project-id> --type unit
-```
-
-Options:
-- `--type <type>`: Test type - `unit`, `integration`, or `contract` (default: unit)
-- `--snapshot <id>`: Specific snapshot ID (uses latest if not specified)
-
-This command:
-1. Retrieves the code analysis from the snapshot
-2. For each function and class, generates test cases using OpenAI
-3. Saves generated tests to `./generated-tests/<project-id>/<type>/`
-4. Updates job status in database
-
-#### List Jobs
-
-```bash
-npm run cli jobs
-npm run cli jobs --project <project-id>
-```
-
-### Web UI
-
-Start the backend server:
-
-```bash
-npm run dev
-```
-
-Open `web/index.html` in your browser (or serve it with any static server):
-
-```bash
-npx serve web
-```
-
-The UI allows you to:
-- Create and manage projects
-- Trigger analysis and test generation
-- Monitor job status
-- View generated test locations
-
-### API Endpoints
-
-Start the server:
-
-```bash
-npm start
-```
-
-#### Projects
-
-- `GET /api/projects` - List all projects
-- `GET /api/projects/:id` - Get project by ID
-- `POST /api/projects` - Create new project
-  ```json
-  {
-    "name": "Project Name",
-    "repoUrl": "https://github.com/user/repo",
-    "language": "typescript"
-  }
-  ```
-- `DELETE /api/projects/:id` - Delete project
-
-#### Analysis
-
-- `POST /api/projects/:id/analyze` - Analyze project
-  ```json
-  {
-    "branch": "main"
-  }
-  ```
-
-#### Jobs
-
-- `GET /api/jobs` - List all jobs
-- `GET /api/jobs/:id` - Get job by ID
-- `POST /api/jobs` - Create and start test generation job
-  ```json
-  {
-    "projectId": "project-id",
-    "snapshotId": "snapshot-id",
-    "type": "unit"
-  }
-  ```
-
-## 📝 Example Workflow
-
-Let's generate tests for a sample TypeScript library:
+This walkthrough demonstrates the complete vertical slice from project creation to test generation.
 
 ### 1. Create a Project
 
+**Using CLI:**
 ```bash
-npm run cli init -- -n "Math Utils" -r "https://github.com/example/math-utils" -l typescript
+npm run cli init -- \
+  --name "Example Library" \
+  --repo "https://github.com/example/ts-lib" \
+  --language typescript
 ```
 
-Output:
+**Using API:**
+```bash
+curl -X POST http://localhost:3001/api/projects \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Example Library",
+    "repoUrl": "https://github.com/example/ts-lib",
+    "language": "typescript"
+  }'
 ```
-✓ Project created successfully!
-  ID: clxxx...
-  Name: Math Utils
-  Repository: https://github.com/example/math-utils
-  Language: typescript
+
+**Response:**
+```json
+{
+  "success": true,
+  "data": {
+    "id": "clxxx123456789",
+    "name": "Example Library",
+    "repoUrl": "https://github.com/example/ts-lib",
+    "language": "typescript",
+    "createdAt": "2025-01-15T10:00:00.000Z"
+  }
+}
 ```
 
 ### 2. Analyze the Code
 
+**Using CLI:**
 ```bash
-npm run cli analyze clxxx...
+npm run cli analyze clxxx123456789 --branch main
 ```
 
-Output:
-```
-Analyzing project: Math Utils
-Repository: https://github.com/example/math-utils
-Cloning repository...
-Analyzing codebase...
-
-Analysis complete!
-  Modules analyzed: 5
-  Functions found: 12
-  Classes found: 3
-
-✓ Snapshot created: clyyy...
-```
-
-### 3. Generate Unit Tests
-
+**Using API:**
 ```bash
-npm run cli generate clxxx... --type unit
+curl -X POST http://localhost:3001/api/projects/clxxx123456789/analyze \
+  -H "Content-Type: application/json" \
+  -d '{"branch": "main"}'
 ```
 
-Output:
-```
-Generating unit tests for project: Math Utils
+This will:
+1. Clone the repository to `temp-repos/`
+2. Analyze all TypeScript files using ts-morph
+3. Extract exported functions and classes
+4. Create a snapshot with the analysis results
 
-Processing src/calculator.ts...
-  Generating tests for function: add
-  Generating tests for function: subtract
-  ✓ Saved to generated-tests/clxxx.../unit/src/calculator.test.ts
+### 3. Generate Tests
 
-Processing src/geometry/circle.ts...
-  Generating tests for class: Circle
-  ✓ Saved to generated-tests/clxxx.../unit/src/geometry/circle.test.ts
-
-✓ Test generation complete!
-  Total test files generated: 5
-  Output directory: generated-tests/clxxx.../unit
-  Job ID: clzzz...
+**Using CLI:**
+```bash
+npm run cli generate clxxx123456789 --type unit
 ```
 
-### 4. Review Generated Tests
+**Using API:**
+```bash
+curl -X POST http://localhost:3001/api/jobs \
+  -H "Content-Type: application/json" \
+  -d '{
+    "projectId": "clxxx123456789",
+    "type": "unit"
+  }'
+```
+
+**Job Response:**
+```json
+{
+  "success": true,
+  "data": {
+    "id": "clyyy987654321",
+    "projectId": "clxxx123456789",
+    "snapshotId": "clzzz555555555",
+    "type": "unit",
+    "status": "pending",
+    "createdAt": "2025-01-15T10:05:00.000Z"
+  }
+}
+```
+
+### 4. Monitor Progress
+
+**Using CLI:**
+```bash
+npm run cli jobs
+```
+
+**Using API:**
+```bash
+curl http://localhost:3001/api/jobs/clyyy987654321
+```
+
+### 5. Access Generated Tests
+
+Once the job completes, find your tests in:
+```
+generated-tests/
+  └── clxxx123456789/
+      └── unit/
+          └── src/
+              ├── calculator.test.ts
+              ├── string-utils.test.ts
+              └── user-manager.test.ts
+```
+
+### Example Generated Test
 
 ```typescript
-// generated-tests/clxxx.../unit/src/calculator.test.ts
-// Auto-generated tests for src/calculator.ts
-
-import { add, subtract } from '../../../temp-repos/clxxx.../src/calculator';
+// generated-tests/clxxx123456789/unit/src/calculator.test.ts
+import { describe, it, expect } from 'vitest';
+import { add, subtract, divide } from '../../../temp-repos/clxxx123456789/src/calculator';
 
 describe('add', () => {
   it('should add two positive numbers', () => {
     expect(add(2, 3)).toBe(5);
   });
 
-  it('should add negative numbers', () => {
-    expect(add(-2, -3)).toBe(-5);
+  it('should handle negative numbers', () => {
+    expect(add(-2, 3)).toBe(1);
   });
 
   it('should handle zero', () => {
@@ -292,162 +305,274 @@ describe('add', () => {
   });
 });
 
-describe('subtract', () => {
-  it('should subtract two positive numbers', () => {
-    expect(subtract(5, 3)).toBe(2);
+describe('divide', () => {
+  it('should divide two numbers', () => {
+    expect(divide(10, 2)).toBe(5);
   });
 
-  it('should handle negative results', () => {
-    expect(subtract(3, 5)).toBe(-2);
+  it('should throw error when dividing by zero', () => {
+    expect(() => divide(10, 0)).toThrow('Cannot divide by zero');
   });
 });
 ```
 
-## 🛠️ Data Models
+## Web UI
 
-### Project
-- `id`: Unique identifier
-- `name`: Project name
-- `repoUrl`: Git repository URL
-- `language`: Programming language (ts, js, python, go, etc.)
-- `createdAt`: Creation timestamp
+Open `web/index.html` in your browser or serve it:
 
-### SourceSnapshot
-- `id`: Unique identifier
-- `projectId`: Reference to project
-- `refName`: Branch or tag name
-- `collectedAt`: Analysis timestamp
-- `metaJson`: JSON string containing analysis results (modules, functions, classes)
+```bash
+npx serve web
+# Navigate to http://localhost:3000
+```
 
-### TestGenerationJob
-- `id`: Unique identifier
-- `projectId`: Reference to project
-- `snapshotId`: Reference to snapshot
-- `type`: Test type (unit, integration, contract)
-- `status`: Job status (pending, running, completed, failed)
-- `createdAt`: Job creation timestamp
-- `finishedAt`: Job completion timestamp
-- `resultPath`: Path to generated tests
-- `errorMsg`: Error message if failed
+Features:
+- 📋 Create and manage projects
+- 🔍 Trigger code analysis
+- ⚡ Generate tests (unit/integration/contract)
+- 📊 Monitor job status in real-time
+- 📁 View output paths
 
-## 🧪 Test Generation Details
+## API Reference
 
-### Unit Tests
-- Tests individual functions and methods in isolation
-- Covers happy path, edge cases, and error scenarios
-- Uses Jest syntax by default
-- Includes proper mocking and setup/teardown
+### Projects
 
-### Integration Tests
-- Tests multiple components working together
-- Validates data flow and interactions
-- Includes database and API interactions
+```bash
+GET    /api/projects          # List all projects
+GET    /api/projects/:id      # Get project details
+POST   /api/projects          # Create project
+PATCH  /api/projects/:id      # Update project
+DELETE /api/projects/:id      # Delete project
+```
 
-### Contract Tests
-- Tests HTTP API endpoints
-- Validates request/response schemas
-- Checks status codes and data types
-- Uses supertest for HTTP testing
+### Analysis
 
-## 🔧 Configuration
+```bash
+POST   /api/projects/:id/analyze  # Analyze project code
+```
 
-### Environment Variables
+### Jobs
 
-- `DATABASE_URL`: PostgreSQL connection string
-- `OPENAI_API_KEY`: Your OpenAI API key
-- `PORT`: Server port (default: 3001)
+```bash
+GET    /api/jobs              # List all jobs
+GET    /api/jobs/:id          # Get job details
+POST   /api/jobs              # Create test generation job
+```
 
-### Supported Languages
+### Response Format
 
-Currently supported:
-- TypeScript ✅
-- JavaScript ✅
+All API responses follow this structure:
 
-Coming soon:
-- Python
-- Go
-- Java
+**Success:**
+```json
+{
+  "success": true,
+  "data": { ... }
+}
+```
 
-## 📁 Project Structure
+**Error:**
+```json
+{
+  "success": false,
+  "error": {
+    "code": "ERROR_CODE",
+    "message": "Human readable message",
+    "details": [ ... ]  // For validation errors
+  }
+}
+```
+
+## Demo Data
+
+After running `npm run db:seed`, you'll have:
+- 3 demo projects
+- 2 code snapshots
+- 4 test generation jobs (various statuses)
+
+Use this to explore the UI and API without setting up real projects.
+
+## Project Structure
 
 ```
 ai-test-suite-generator/
 ├── src/
-│   ├── analyzer/           # Code analysis logic
-│   │   ├── types.ts
+│   ├── analyzer/              # Code analysis (ts-morph)
 │   │   ├── typescript-analyzer.ts
-│   │   └── index.ts
-│   ├── generator/          # Test generation logic
-│   │   ├── test-generator.ts
-│   │   └── index.ts
-│   ├── services/           # Business logic
+│   │   ├── types.ts
+│   │   └── __tests__/
+│   ├── generator/             # AI test generation (OpenAI)
+│   │   └── test-generator.ts
+│   ├── services/              # Business logic
 │   │   └── project-service.ts
-│   ├── db/                 # Database client
+│   ├── validation/            # Zod schemas
+│   │   ├── schemas.ts
+│   │   └── __tests__/
+│   ├── utils/                 # Error handling, helpers
+│   │   ├── errors.ts
+│   │   └── __tests__/
+│   ├── db/                    # Database client
 │   │   └── client.ts
-│   ├── cli.ts              # CLI implementation
-│   └── server.ts           # Fastify server
+│   ├── cli.ts                 # CLI implementation
+│   └── server.ts              # Fastify API server
 ├── prisma/
-│   └── schema.prisma       # Database schema
+│   ├── schema.prisma          # Database schema
+│   ├── migrations/            # Migration files
+│   └── seed.ts                # Demo data seeding
 ├── web/
-│   └── index.html          # Web UI
-├── generated-tests/        # Output directory
-├── temp-repos/             # Cloned repositories
-├── docker-compose.yml      # PostgreSQL setup
-├── tsconfig.json
-├── package.json
-└── README.md
+│   └── index.html             # Simple React UI
+├── example-lib/               # Sample library for testing
+├── Dockerfile                 # Production container
+├── docker-compose.yml         # Full stack setup
+└── vitest.config.ts           # Test configuration
 ```
 
-## 🤝 Contributing
+## Testing
 
-Contributions are welcome! Please feel free to submit a Pull Request.
+### Run the Test Suite
 
-## 📄 License
-
-MIT
-
-## 🙏 Acknowledgments
-
-- Built with [Fastify](https://www.fastify.io/)
-- Powered by [OpenAI](https://openai.com/)
-- Database management by [Prisma](https://www.prisma.io/)
-- Code analysis with [ts-morph](https://ts-morph.com/)
-
-## 🐛 Troubleshooting
-
-### Database Connection Errors
-
-Make sure PostgreSQL is running:
 ```bash
-docker-compose ps
+npm test                    # Run all tests
+npm run test:coverage       # With coverage report
 ```
 
-Restart if needed:
+### Test Coverage
+
+- **Validation schemas**: Input validation and error cases
+- **Error handling**: All error types and HTTP responses
+- **Code analysis**: TypeScript parsing and extraction
+- **Business logic**: Coming soon (add more as needed)
+
+### Writing Tests
+
+```typescript
+import { describe, it, expect } from 'vitest';
+
+describe('MyModule', () => {
+  it('should do something meaningful', () => {
+    // Arrange
+    const input = { ... };
+
+    // Act
+    const result = myFunction(input);
+
+    // Assert
+    expect(result).toEqual(expectedOutput);
+  });
+});
+```
+
+## Future Extensions
+
+### Short Term
+- [ ] Support for Python and Go code analysis
+- [ ] GitHub integration (analyze via GitHub API)
+- [ ] Test quality scoring and improvement suggestions
+- [ ] Batch job processing with queue system
+- [ ] Export tests to ZIP file
+
+### Medium Term
+- [ ] Custom test templates and styles
+- [ ] Integration with popular testing frameworks (Mocha, AVA, etc.)
+- [ ] Code coverage analysis integration
+- [ ] CI/CD pipeline templates
+- [ ] Team collaboration features
+
+### Long Term
+- [ ] VSCode extension for inline test generation
+- [ ] Machine learning model for test quality improvement
+- [ ] Multi-language support (Python, Go, Java, C#)
+- [ ] Enterprise features (SSO, audit logs, quotas)
+- [ ] Self-hosted LLM support (Llama, Mistral)
+
+## Configuration
+
+### Environment Variables
+
+| Variable | Description | Required | Default |
+|----------|-------------|----------|---------|
+| `DATABASE_URL` | PostgreSQL connection string | Yes | - |
+| `OPENAI_API_KEY` | OpenAI API key | Yes | - |
+| `PORT` | Server port | No | 3001 |
+| `NODE_ENV` | Environment (development/production) | No | development |
+
+### Supported Languages
+
+- ✅ TypeScript
+- ✅ JavaScript
+- 🔜 Python
+- 🔜 Go
+- 🔜 Java
+
+## Troubleshooting
+
+### Database Connection Failed
+
 ```bash
-docker-compose restart
+# Check if PostgreSQL is running
+docker compose ps
+
+# View logs
+docker compose logs postgres
+
+# Restart
+docker compose restart postgres
 ```
 
 ### OpenAI API Errors
 
-- Check that your API key is valid
-- Ensure you have sufficient credits
-- Verify the key is set in `.env`
+- **Invalid API key**: Check `.env` file
+- **Rate limits**: Implement backoff or upgrade plan
+- **Context too large**: Reduce code snippet size
 
-### Analysis Errors
+### Build Errors
 
-- Ensure the repository URL is correct and accessible
-- Check that the repository contains TypeScript/JavaScript files
-- Verify file permissions in `temp-repos/`
+```bash
+# Clean and rebuild
+rm -rf dist node_modules
+npm install
+npm run build
+```
 
-### Test Generation Failures
+### Tests Failing
 
-- Check the job status with `npm run cli jobs`
-- Look for error messages in the output
-- Ensure the snapshot contains valid analysis data
+```bash
+# Ensure example-lib exists
+ls -la example-lib/src/
 
-## 📚 Additional Resources
+# Regenerate Prisma client
+npm run db:generate
 
-- [OpenAI API Documentation](https://platform.openai.com/docs)
-- [Prisma Documentation](https://www.prisma.io/docs)
-- [ts-morph Documentation](https://ts-morph.com/)
-- [Jest Documentation](https://jestjs.io/)
+# Run with verbose output
+npm test -- --reporter=verbose
+```
+
+## Contributing
+
+Contributions are welcome! Please:
+
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/amazing-feature`)
+3. Write tests for your changes
+4. Ensure all tests pass (`npm test`)
+5. Format code (`npm run lint:fix`)
+6. Commit your changes (`git commit -m 'Add amazing feature'`)
+7. Push to the branch (`git push origin feature/amazing-feature`)
+8. Open a Pull Request
+
+## License
+
+MIT License - see [LICENSE](LICENSE) file for details
+
+## Acknowledgments
+
+- Built with [Fastify](https://www.fastify.io/)
+- Powered by [OpenAI](https://openai.com/)
+- Database by [Prisma](https://www.prisma.io/)
+- Analysis with [ts-morph](https://ts-morph.com/)
+- Testing with [Vitest](https://vitest.dev/)
+
+---
+
+**Built with ❤️ by the community**
+
+For questions or support, please open an issue on GitHub.

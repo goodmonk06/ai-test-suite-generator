@@ -8,6 +8,14 @@ import { TestGenerator } from './generator/index.js';
 import simpleGit from 'simple-git';
 import * as fs from 'fs/promises';
 import * as path from 'path';
+import {
+  createProjectSchema,
+  updateProjectSchema,
+  projectIdSchema,
+  analyzeProjectSchema,
+  createJobSchema,
+} from './validation/schemas.js';
+import { handleError, formatSuccess, NotFoundError } from './utils/errors.js';
 
 config();
 
@@ -24,74 +32,79 @@ await fastify.register(cors, {
 
 // Health check
 fastify.get('/health', async () => {
-  return { status: 'ok', timestamp: new Date().toISOString() };
+  return formatSuccess({ status: 'ok', timestamp: new Date().toISOString() });
 });
 
 // Projects endpoints
 fastify.get('/api/projects', async (request, reply) => {
   try {
     const projects = await projectService.listProjects();
-    return projects;
-  } catch (error: any) {
-    reply.status(500).send({ error: error.message });
+    return formatSuccess(projects);
+  } catch (error) {
+    return handleError(error, reply);
   }
 });
 
 fastify.get<{ Params: { id: string } }>('/api/projects/:id', async (request, reply) => {
   try {
-    const project = await projectService.getProject(request.params.id);
+    const { id } = projectIdSchema.parse(request.params);
+    const project = await projectService.getProject(id);
     if (!project) {
-      return reply.status(404).send({ error: 'Project not found' });
+      throw new NotFoundError('Project');
     }
-    return project;
-  } catch (error: any) {
-    reply.status(500).send({ error: error.message });
+    return formatSuccess(project);
+  } catch (error) {
+    return handleError(error, reply);
   }
 });
 
-fastify.post<{
-  Body: { name: string; repoUrl: string; language: string };
-}>('/api/projects', async (request, reply) => {
+fastify.post('/api/projects', async (request, reply) => {
   try {
-    const { name, repoUrl, language } = request.body;
+    const data = createProjectSchema.parse(request.body);
+    const project = await projectService.createProject(data);
+    return formatSuccess(project);
+  } catch (error) {
+    return handleError(error, reply);
+  }
+});
 
-    if (!name || !repoUrl) {
-      return reply.status(400).send({ error: 'name and repoUrl are required' });
+fastify.patch<{ Params: { id: string } }>('/api/projects/:id', async (request, reply) => {
+  try {
+    const { id } = projectIdSchema.parse(request.params);
+    const data = updateProjectSchema.parse(request.body);
+
+    const project = await projectService.updateProject(id, data);
+    if (!project) {
+      throw new NotFoundError('Project');
     }
-
-    const project = await projectService.createProject({
-      name,
-      repoUrl,
-      language: language || 'typescript',
-    });
-
-    return project;
-  } catch (error: any) {
-    reply.status(500).send({ error: error.message });
+    return formatSuccess(project);
+  } catch (error) {
+    return handleError(error, reply);
   }
 });
 
 fastify.delete<{ Params: { id: string } }>('/api/projects/:id', async (request, reply) => {
   try {
-    await projectService.deleteProject(request.params.id);
-    return { success: true };
-  } catch (error: any) {
-    reply.status(500).send({ error: error.message });
+    const { id } = projectIdSchema.parse(request.params);
+    await projectService.deleteProject(id);
+    return formatSuccess({ deleted: true });
+  } catch (error) {
+    return handleError(error, reply);
   }
 });
 
 // Snapshots endpoints
 fastify.post<{
   Params: { id: string };
-  Body: { branch?: string };
 }>('/api/projects/:id/analyze', async (request, reply) => {
   try {
-    const project = await projectService.getProject(request.params.id);
-    if (!project) {
-      return reply.status(404).send({ error: 'Project not found' });
-    }
+    const { id } = projectIdSchema.parse(request.params);
+    const { branch } = analyzeProjectSchema.parse(request.body);
 
-    const branch = request.body.branch || 'main';
+    const project = await projectService.getProject(id);
+    if (!project) {
+      throw new NotFoundError('Project');
+    }
 
     // Clone or pull repository
     const tempDir = path.join(process.cwd(), 'temp-repos', project.id);
@@ -126,12 +139,12 @@ fastify.post<{
         analysis,
       });
 
-      return snapshot;
+      return formatSuccess(snapshot);
     } else {
-      return reply.status(400).send({ error: `Language ${project.language} not supported` });
+      throw new Error(`Language ${project.language} not supported`);
     }
-  } catch (error: any) {
-    reply.status(500).send({ error: error.message });
+  } catch (error) {
+    return handleError(error, reply);
   }
 });
 
@@ -139,64 +152,55 @@ fastify.post<{
 fastify.get('/api/jobs', async (request, reply) => {
   try {
     const jobs = await projectService.listJobs();
-    return jobs;
-  } catch (error: any) {
-    reply.status(500).send({ error: error.message });
+    return formatSuccess(jobs);
+  } catch (error) {
+    return handleError(error, reply);
   }
 });
 
 fastify.get<{ Params: { id: string } }>('/api/jobs/:id', async (request, reply) => {
   try {
-    const job = await projectService.getJob(request.params.id);
+    const { id } = projectIdSchema.parse(request.params);
+    const job = await projectService.getJob(id);
     if (!job) {
-      return reply.status(404).send({ error: 'Job not found' });
+      throw new NotFoundError('Job');
     }
-    return job;
-  } catch (error: any) {
-    reply.status(500).send({ error: error.message });
+    return formatSuccess(job);
+  } catch (error) {
+    return handleError(error, reply);
   }
 });
 
-fastify.post<{
-  Body: { projectId: string; snapshotId?: string; type: string };
-}>('/api/jobs', async (request, reply) => {
+fastify.post('/api/jobs', async (request, reply) => {
   try {
-    const { projectId, snapshotId, type } = request.body;
+    const data = createJobSchema.parse(request.body);
 
-    if (!projectId || !type) {
-      return reply.status(400).send({ error: 'projectId and type are required' });
-    }
-
-    const project = await projectService.getProject(projectId);
+    const project = await projectService.getProject(data.projectId);
     if (!project) {
-      return reply.status(404).send({ error: 'Project not found' });
+      throw new NotFoundError('Project');
     }
 
-    let finalSnapshotId = snapshotId;
+    let finalSnapshotId = data.snapshotId;
     if (!finalSnapshotId) {
       const snapshots = project.snapshots;
       if (snapshots.length === 0) {
-        return reply.status(400).send({ error: 'No snapshots found. Analyze the project first.' });
+        throw new Error('No snapshots found. Analyze the project first.');
       }
       finalSnapshotId = snapshots[0].id;
     }
 
-    if (!finalSnapshotId) {
-      return reply.status(400).send({ error: 'Snapshot ID is required' });
-    }
-
     const job = await projectService.createJob({
-      projectId,
+      projectId: data.projectId,
       snapshotId: finalSnapshotId,
-      type,
+      type: data.type,
     });
 
     // Run generation in background
-    void generateTestsInBackground(job.id, projectId, finalSnapshotId, type);
+    void generateTestsInBackground(job.id, data.projectId, finalSnapshotId, data.type);
 
-    return job;
-  } catch (error: any) {
-    reply.status(500).send({ error: error.message });
+    return formatSuccess(job);
+  } catch (error) {
+    return handleError(error, reply);
   }
 });
 
