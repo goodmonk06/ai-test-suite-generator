@@ -14,45 +14,200 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-model Project {
+// ============================================================================
+// User & Team Management
+// ============================================================================
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String
+  role      String   @default("user") // admin, user
+  teamId    String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  team     Team?     @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  projects Project[]
+  apiKeys  ApiKey[]
+  auditLogs AuditLog[]
+
+  @@map("users")
+}
+
+model Team {
   id        String   @id @default(cuid())
   name      String
-  repoUrl   String
-  language  String   // ts, js, python, go, etc.
+  slug      String   @unique
+  plan      String   @default("free") // free, pro, enterprise
+  settings  String   @default("{}") @db.Text // JSON settings
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users    User[]
+  projects Project[]
+
+  @@map("teams")
+}
+
+model ApiKey {
+  id        String   @id @default(cuid())
+  userId    String
+  name      String
+  key       String   @unique
+  lastUsed  DateTime?
+  expiresAt DateTime?
   createdAt DateTime @default(now())
 
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("api_keys")
+}
+
+// ============================================================================
+// Core Domain Models (Enhanced)
+// ============================================================================
+
+model Project {
+  id          String   @id @default(cuid())
+  name        String
+  repoUrl     String
+  language    String   // ts, js, python, go, etc.
+  description String?  @db.Text
+  status      String   @default("active") // active, archived, paused
+  priority    String   @default("medium") // low, medium, high
+  settings    String   @default("{}") @db.Text // JSON project settings
+  userId      String?
+  teamId      String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user      User?              @relation(fields: [userId], references: [id], onDelete: SetNull)
+  team      Team?              @relation(fields: [teamId], references: [id], onDelete: SetNull)
   snapshots SourceSnapshot[]
   jobs      TestGenerationJob[]
+  tags      ProjectTag[]
+  rules     AnalysisRule[]
 
   @@map("projects")
 }
 
-model SourceSnapshot {
-  id         String   @id @default(cuid())
-  projectId  String
-  refName    String   // branch or tag name
-  collectedAt DateTime @default(now())
-  metaJson   String   @db.Text // JSON string with analysis results
+model ProjectTag {
+  id        String   @id @default(cuid())
+  projectId String
+  name      String
+  color     String   @default("#3B82F6")
+  createdAt DateTime @default(now())
 
   project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, name])
+  @@map("project_tags")
+}
+
+model SourceSnapshot {
+  id          String   @id @default(cuid())
+  projectId   String
+  refName     String   // branch or tag name
+  commitHash  String?  // git commit hash
+  collectedAt DateTime @default(now())
+  metaJson    String   @db.Text // JSON string with analysis results
+  summary     String   @default("{}") @db.Text // JSON summary stats
+
+  project Project             @relation(fields: [projectId], references: [id], onDelete: Cascade)
   jobs    TestGenerationJob[]
 
+  @@index([projectId, refName])
   @@map("source_snapshots")
 }
 
 model TestGenerationJob {
-  id         String    @id @default(cuid())
-  projectId  String
-  snapshotId String
-  type       String    // unit, integration, contract
-  status     String    // pending, running, completed, failed
-  createdAt  DateTime  @default(now())
-  finishedAt DateTime?
-  resultPath String?
-  errorMsg   String?   @db.Text
+  id           String    @id @default(cuid())
+  projectId    String
+  snapshotId   String
+  templateId   String?   // optional template to use
+  type         String    // unit, integration, contract
+  status       String    // pending, running, completed, failed, cancelled
+  priority     String    @default("normal") // low, normal, high
+  retryCount   Int       @default(0)
+  maxRetries   Int       @default(3)
+  createdAt    DateTime  @default(now())
+  startedAt    DateTime?
+  finishedAt   DateTime?
+  resultPath   String?
+  errorMsg     String?   @db.Text
+  metadata     String    @default("{}") @db.Text // JSON metadata
 
-  project  Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  snapshot SourceSnapshot @relation(fields: [snapshotId], references: [id], onDelete: Cascade)
+  project  Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  snapshot SourceSnapshot  @relation(fields: [snapshotId], references: [id], onDelete: Cascade)
+  template TestTemplate?   @relation(fields: [templateId], references: [id], onDelete: SetNull)
 
+  @@index([status, createdAt])
+  @@index([projectId, status])
   @@map("test_generation_jobs")
+}
+
+// ============================================================================
+// Test Templates & Analysis Rules
+// ============================================================================
+
+model TestTemplate {
+  id          String   @id @default(cuid())
+  name        String
+  description String?  @db.Text
+  framework   String   // jest, vitest, mocha, ava
+  language    String   // typescript, javascript, python
+  template    String   @db.Text // Template content
+  variables   String   @default("[]") @db.Text // JSON array of variable definitions
+  isPublic    Boolean  @default(false)
+  isActive    Boolean  @default(true)
+  createdBy   String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  jobs TestGenerationJob[]
+
+  @@map("test_templates")
+}
+
+model AnalysisRule {
+  id          String   @id @default(cuid())
+  projectId   String?  // null means global rule
+  name        String
+  description String?  @db.Text
+  ruleType    String   // complexity, pattern, exclusion, inclusion
+  config      String   @db.Text // JSON configuration
+  isActive    Boolean  @default(true)
+  priority    Int      @default(100)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  project Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, isActive])
+  @@map("analysis_rules")
+}
+
+// ============================================================================
+// Audit & Tracking
+// ============================================================================
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String?
+  entityType String   // project, job, template, etc.
+  entityId   String
+  action     String   // created, updated, deleted, analyzed, generated
+  changes    String?  @db.Text // JSON of changes
+  ipAddress  String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId])
+  @@index([userId, createdAt])
+  @@index([createdAt])
+  @@map("audit_logs")
 }

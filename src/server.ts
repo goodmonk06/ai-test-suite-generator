@@ -3,6 +3,8 @@ import cors from '@fastify/cors';
 import { config } from 'dotenv';
 import { connectDB, disconnectDB } from './db/client.js';
 import { ProjectService } from './services/project-service.js';
+import { TestTemplateService } from './services/test-template-service.js';
+import { AnalysisRuleService } from './services/analysis-rule-service.js';
 import { TypeScriptAnalyzer } from './analyzer/index.js';
 import { TestGenerator } from './generator/index.js';
 import simpleGit from 'simple-git';
@@ -14,6 +16,10 @@ import {
   projectIdSchema,
   analyzeProjectSchema,
   createJobSchema,
+  createTestTemplateSchema,
+  updateTestTemplateSchema,
+  createAnalysisRuleSchema,
+  updateAnalysisRuleSchema,
 } from './validation/schemas.js';
 import { handleError, formatSuccess, NotFoundError } from './utils/errors.js';
 
@@ -24,6 +30,8 @@ const fastify = Fastify({
 });
 
 const projectService = new ProjectService();
+const templateService = new TestTemplateService();
+const ruleService = new AnalysisRuleService();
 
 // Enable CORS
 await fastify.register(cors, {
@@ -271,6 +279,120 @@ async function generateTestsInBackground(
     await projectService.updateJobStatus(jobId, 'failed', undefined, error.message);
   }
 }
+
+// TestTemplate endpoints
+fastify.get('/api/templates', async (request, reply) => {
+  try {
+    const templates = await templateService.listTemplates();
+    return formatSuccess(templates);
+  } catch (error) {
+    return handleError(error, reply);
+  }
+});
+
+fastify.get<{ Params: { id: string } }>('/api/templates/:id', async (request, reply) => {
+  try {
+    const { id } = projectIdSchema.parse(request.params);
+    const template = await templateService.getTemplate(id);
+    if (!template) {
+      throw new NotFoundError('Template');
+    }
+    return formatSuccess(template);
+  } catch (error) {
+    return handleError(error, reply);
+  }
+});
+
+fastify.post('/api/templates', async (request, reply) => {
+  try {
+    const data = createTestTemplateSchema.parse(request.body);
+    const template = await templateService.createTemplate(data);
+    return formatSuccess(template);
+  } catch (error) {
+    return handleError(error, reply);
+  }
+});
+
+fastify.patch<{ Params: { id: string } }>('/api/templates/:id', async (request, reply) => {
+  try {
+    const { id } = projectIdSchema.parse(request.params);
+    const data = updateTestTemplateSchema.parse(request.body);
+    const template = await templateService.updateTemplate(id, data);
+    if (!template) {
+      throw new NotFoundError('Template');
+    }
+    return formatSuccess(template);
+  } catch (error) {
+    return handleError(error, reply);
+  }
+});
+
+fastify.delete<{ Params: { id: string } }>('/api/templates/:id', async (request, reply) => {
+  try {
+    const { id } = projectIdSchema.parse(request.params);
+    await templateService.deleteTemplate(id);
+    return formatSuccess({ deleted: true });
+  } catch (error) {
+    return handleError(error, reply);
+  }
+});
+
+// AnalysisRule endpoints
+fastify.get('/api/rules', async (request, reply) => {
+  try {
+    const rules = await ruleService.listRules();
+    return formatSuccess(rules);
+  } catch (error) {
+    return handleError(error, reply);
+  }
+});
+
+fastify.get<{ Params: { id: string } }>('/api/rules/:id', async (request, reply) => {
+  try {
+    const { id } = projectIdSchema.parse(request.params);
+    const rule = await ruleService.getRule(id);
+    if (!rule) {
+      throw new NotFoundError('Rule');
+    }
+    return formatSuccess(rule);
+  } catch (error) {
+    return handleError(error, reply);
+  }
+});
+
+fastify.post('/api/rules', async (request, reply) => {
+  try {
+    const data = createAnalysisRuleSchema.parse(request.body);
+    const rule = await ruleService.createRule(data);
+    return formatSuccess(rule);
+  } catch (error) {
+    return handleError(error, reply);
+  }
+});
+
+fastify.patch<{ Params: { id: string } }>('/api/rules/:id', async (request, reply) => {
+  try {
+    const { id } = projectIdSchema.parse(request.params);
+    const data = updateAnalysisRuleSchema.parse(request.body);
+    const rule = await ruleService.updateRule(id, data);
+    if (!rule) {
+      throw new NotFoundError('Rule');
+    }
+    return formatSuccess(rule);
+  } catch (error) {
+    return handleError(error, reply);
+  }
+});
+
+fastify.delete<{ Params: { id: string } }>('/api/rules/:id', async (request, reply) => {
+  try {
+    const { id } = projectIdSchema.parse(request.params);
+    await ruleService.deleteRule(id);
+    return formatSuccess({ deleted: true });
+  } catch (error) {
+    return handleError(error, reply);
+  }
+});
 
 // Startup
 const start = async () => {
