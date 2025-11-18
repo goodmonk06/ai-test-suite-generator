@@ -1,0 +1,58 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Project {
+  id        String   @id @default(cuid())
+  name      String
+  repoUrl   String
+  language  String   // ts, js, python, go, etc.
+  createdAt DateTime @default(now())
+
+  snapshots SourceSnapshot[]
+  jobs      TestGenerationJob[]
+
+  @@map("projects")
+}
+
+model SourceSnapshot {
+  id         String   @id @default(cuid())
+  projectId  String
+  refName    String   // branch or tag name
+  collectedAt DateTime @default(now())
+  metaJson   String   @db.Text // JSON string with analysis results
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  jobs    TestGenerationJob[]
+
+  @@map("source_snapshots")
+}
+
+model TestGenerationJob {
+  id         String    @id @default(cuid())
+  projectId  String
+  snapshotId String
+  type       String    // unit, integration, contract
+  status     String    // pending, running, completed, failed
+  createdAt  DateTime  @default(now())
+  finishedAt DateTime?
+  resultPath String?
+  errorMsg   String?   @db.Text
+
+  project  Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  snapshot SourceSnapshot @relation(fields: [snapshotId], references: [id], onDelete: Cascade)
+
+  @@map("test_generation_jobs")
+}

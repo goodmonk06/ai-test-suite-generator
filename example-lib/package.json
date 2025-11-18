@@ -1,0 +1,12 @@
+{
+  "name": "example-lib",
+  "version": "1.0.0",
+  "description": "Example library for testing AI test generator",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT"
+}

@@ -1,0 +1,55 @@
+{
+  "name": "ai-test-suite-generator",
+  "version": "1.0.0",
+  "description": "AI-powered test suite generator for TypeScript projects",
+  "main": "dist/index.js",
+  "type": "module",
+  "bin": {
+    "testsuite": "dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsx watch src/server.ts",
+    "start": "node dist/server.js",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate dev",
+    "db:studio": "prisma studio",
+    "cli": "tsx src/cli.ts"
+  },
+  "keywords": [
+    "testing",
+    "ai",
+    "code-generation",
+    "typescript"
+  ],
+  "author": "",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "http://local_proxy@127.0.0.1:38533/git/goodmonk06/ai-test-suite-generator"
+  },
+  "dependencies": {
+    "@fastify/cors": "^11.1.0",
+    "@prisma/client": "^6.19.0",
+    "commander": "^14.0.2",
+    "dotenv": "^17.2.3",
+    "fastify": "^5.6.2",
+    "openai": "^6.9.1",
+    "prisma": "^6.19.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "simple-git": "^3.30.0",
+    "ts-morph": "^27.0.2",
+    "zod": "^4.1.12"
+  },
+  "devDependencies": {
+    "@types/jest": "^30.0.0",
+    "@types/node": "^24.10.1",
+    "jest": "^30.2.0",
+    "prettier": "^3.6.2",
+    "ts-jest": "^29.4.5",
+    "tsup": "^8.5.1",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3"
+  }
+}

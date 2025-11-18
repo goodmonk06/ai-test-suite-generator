@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Test Suite Generator</title>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .header {
+      background: white;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      margin-bottom: 30px;
+    }
+
+    .header h1 {
+      color: #667eea;
+      margin-bottom: 10px;
+    }
+
+    .header p {
+      color: #666;
+    }
+
+    .card {
+      background: white;
+      border-radius: 10px;
+      padding: 25px;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    }
+
+    .card h2 {
+      color: #333;
+      margin-bottom: 15px;
+      font-size: 24px;
+    }
+
+    .form-group {
+      margin-bottom: 15px;
+    }
+
+    .form-group label {
+      display: block;
+      margin-bottom: 5px;
+      color: #555;
+      font-weight: 500;
+    }
+
+    .form-group input,
+    .form-group select {
+      width: 100%;
+      padding: 10px;
+      border: 2px solid #e0e0e0;
+      border-radius: 5px;
+      font-size: 14px;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+
+    .btn {
+      background: #667eea;
+      color: white;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: 500;
+      transition: background 0.2s;
+    }
+
+    .btn:hover {
+      background: #5568d3;
+    }
+
+    .btn:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+    }
+
+    .btn-small {
+      padding: 8px 16px;
+      font-size: 14px;
+      margin-right: 10px;
+    }
+
+    .btn-danger {
+      background: #e74c3c;
+    }
+
+    .btn-danger:hover {
+      background: #c0392b;
+    }
+
+    .project-list {
+      list-style: none;
+    }
+
+    .project-item {
+      padding: 20px;
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+      margin-bottom: 15px;
+      transition: border-color 0.2s;
+    }
+
+    .project-item:hover {
+      border-color: #667eea;
+    }
+
+    .project-item h3 {
+      color: #333;
+      margin-bottom: 10px;
+    }
+
+    .project-info {
+      color: #666;
+      font-size: 14px;
+      margin-bottom: 5px;
+    }
+
+    .project-actions {
+      margin-top: 15px;
+    }
+
+    .status-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 600;
+      margin-right: 10px;
+    }
+
+    .status-pending {
+      background: #ffeaa7;
+      color: #d63031;
+    }
+
+    .status-running {
+      background: #74b9ff;
+      color: #0984e3;
+    }
+
+    .status-completed {
+      background: #55efc4;
+      color: #00b894;
+    }
+
+    .status-failed {
+      background: #ff7675;
+      color: #d63031;
+    }
+
+    .loading {
+      text-align: center;
+      padding: 40px;
+      color: #666;
+    }
+
+    .error {
+      background: #ffe0e0;
+      color: #c0392b;
+      padding: 15px;
+      border-radius: 5px;
+      margin-bottom: 20px;
+    }
+
+    .success {
+      background: #d4edda;
+      color: #155724;
+      padding: 15px;
+      border-radius: 5px;
+      margin-bottom: 20px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .tab {
+      padding: 10px 20px;
+      background: #f0f0f0;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      transition: background 0.2s;
+    }
+
+    .tab.active {
+      background: #667eea;
+      color: white;
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    const API_URL = 'http://localhost:3001/api';
+
+    function App() {
+      const [activeTab, setActiveTab] = useState('projects');
+      const [projects, setProjects] = useState([]);
+      const [jobs, setJobs] = useState([]);
+      const [loading, setLoading] = useState(false);
+      const [error, setError] = useState(null);
+      const [success, setSuccess] = useState(null);
+
+      useEffect(() => {
+        loadProjects();
+        loadJobs();
+      }, []);
+
+      async function loadProjects() {
+        try {
+          const res = await fetch(`${API_URL}/projects`);
+          const data = await res.json();
+          setProjects(data);
+        } catch (err) {
+          setError('Failed to load projects');
+        }
+      }
+
+      async function loadJobs() {
+        try {
+          const res = await fetch(`${API_URL}/jobs`);
+          const data = await res.json();
+          setJobs(data);
+        } catch (err) {
+          setError('Failed to load jobs');
+        }
+      }
+
+      async function createProject(e) {
+        e.preventDefault();
+        const formData = new FormData(e.target);
+        const data = {
+          name: formData.get('name'),
+          repoUrl: formData.get('repoUrl'),
+          language: formData.get('language'),
+        };
+
+        try {
+          setLoading(true);
+          setError(null);
+          const res = await fetch(`${API_URL}/projects`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data),
+          });
+
+          if (!res.ok) throw new Error('Failed to create project');
+
+          setSuccess('Project created successfully!');
+          e.target.reset();
+          loadProjects();
+        } catch (err) {
+          setError(err.message);
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      async function analyzeProject(projectId) {
+        try {
+          setLoading(true);
+          setError(null);
+          const res = await fetch(`${API_URL}/projects/${projectId}/analyze`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ branch: 'main' }),
+          });
+
+          if (!res.ok) throw new Error('Failed to analyze project');
+
+          setSuccess('Analysis started successfully!');
+          loadProjects();
+        } catch (err) {
+          setError(err.message);
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      async function generateTests(projectId, type) {
+        try {
+          setLoading(true);
+          setError(null);
+          const res = await fetch(`${API_URL}/jobs`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ projectId, type }),
+          });
+
+          if (!res.ok) throw new Error('Failed to start test generation');
+
+          setSuccess('Test generation started!');
+          loadJobs();
+        } catch (err) {
+          setError(err.message);
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      return (
+        <div className="container">
+          <div className="header">
+            <h1>🤖 AI Test Suite Generator</h1>
+            <p>Generate comprehensive test suites using AI</p>
+          </div>
+
+          {error && <div className="error">{error}</div>}
+          {success && <div className="success">{success}</div>}
+
+          <div className="tabs">
+            <button
+              className={`tab ${activeTab === 'projects' ? 'active' : ''}`}
+              onClick={() => setActiveTab('projects')}
+            >
+              Projects
+            </button>
+            <button
+              className={`tab ${activeTab === 'jobs' ? 'active' : ''}`}
+              onClick={() => setActiveTab('jobs')}
+            >
+              Jobs
+            </button>
+          </div>
+
+          {activeTab === 'projects' && (
+            <>
+              <div className="card">
+                <h2>Create New Project</h2>
+                <form onSubmit={createProject}>
+                  <div className="form-group">
+                    <label>Project Name</label>
+                    <input type="text" name="name" required placeholder="My Awesome Project" />
+                  </div>
+                  <div className="form-group">
+                    <label>Repository URL</label>
+                    <input type="text" name="repoUrl" required placeholder="https://github.com/user/repo" />
+                  </div>
+                  <div className="form-group">
+                    <label>Language</label>
+                    <select name="language" defaultValue="typescript">
+                      <option value="typescript">TypeScript</option>
+                      <option value="javascript">JavaScript</option>
+                    </select>
+                  </div>
+                  <button type="submit" className="btn" disabled={loading}>
+                    Create Project
+                  </button>
+                </form>
+              </div>
+
+              <div className="card">
+                <h2>Projects</h2>
+                {projects.length === 0 ? (
+                  <p>No projects yet. Create one above!</p>
+                ) : (
+                  <ul className="project-list">
+                    {projects.map(project => (
+                      <li key={project.id} className="project-item">
+                        <h3>{project.name}</h3>
+                        <div className="project-info">Repository: {project.repoUrl}</div>
+                        <div className="project-info">Language: {project.language}</div>
+                        <div className="project-info">
+                          Snapshots: {project._count.snapshots} | Jobs: {project._count.jobs}
+                        </div>
+                        <div className="project-actions">
+                          <button
+                            className="btn btn-small"
+                            onClick={() => analyzeProject(project.id)}
+                            disabled={loading}
+                          >
+                            Analyze
+                          </button>
+                          <button
+                            className="btn btn-small"
+                            onClick={() => generateTests(project.id, 'unit')}
+                            disabled={loading}
+                          >
+                            Generate Unit Tests
+                          </button>
+                          <button
+                            className="btn btn-small"
+                            onClick={() => generateTests(project.id, 'integration')}
+                            disabled={loading}
+                          >
+                            Generate Integration Tests
+                          </button>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </>
+          )}
+
+          {activeTab === 'jobs' && (
+            <div className="card">
+              <h2>Test Generation Jobs</h2>
+              {jobs.length === 0 ? (
+                <p>No jobs yet. Generate tests from a project!</p>
+              ) : (
+                <ul className="project-list">
+                  {jobs.map(job => (
+                    <li key={job.id} className="project-item">
+                      <h3>{job.project.name}</h3>
+                      <div className="project-info">
+                        Type: <strong>{job.type}</strong>
+                      </div>
+                      <div className="project-info">
+                        <span className={`status-badge status-${job.status}`}>
+                          {job.status.toUpperCase()}
+                        </span>
+                      </div>
+                      <div className="project-info">
+                        Created: {new Date(job.createdAt).toLocaleString()}
+                      </div>
+                      {job.resultPath && (
+                        <div className="project-info">
+                          Output: {job.resultPath}
+                        </div>
+                      )}
+                      {job.errorMsg && (
+                        <div className="project-info" style={{color: '#e74c3c'}}>
+                          Error: {job.errorMsg}
+                        </div>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
